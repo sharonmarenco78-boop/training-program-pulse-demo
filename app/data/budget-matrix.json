@@ -1,0 +1,8 @@
+[
+  {"courseName":"Leadership Essentials (2-days)","hostAgency":"North Valley Learning Center","startDate":"2026-08-12","endDate":"2026-08-13","cost":4200,"programStatus":"IN SYSTEM - APPROVED","classId":"DEMO-1001","inMainMatrix":"YES","budgetAmount":4200},
+  {"courseName":"Data-Informed Decision Making (2-days)","hostAgency":"Harbor County Training Hub","startDate":"2026-09-09","endDate":"2026-09-10","cost":4800,"programStatus":"IN SYSTEM - APPROVED","classId":"DEMO-1002","inMainMatrix":"YES","budgetAmount":4800},
+  {"courseName":"Community Engagement Strategies (1-day)","hostAgency":"Pine Ridge Community Center","startDate":"2026-10-06","endDate":"2026-10-06","cost":2600,"programStatus":"Waitlist","classId":"DEMO-1003","inMainMatrix":"YES","budgetAmount":2600},
+  {"courseName":"Operational Planning Fundamentals (3-days)","hostAgency":"Metro Professional Institute","startDate":"2026-11-17","endDate":"2026-11-19","cost":6900,"programStatus":"Date set - NOT IN SYSTEM","classId":"DEMO-1004","inMainMatrix":"YES","budgetAmount":6900},
+  {"courseName":"Digital Safety and Awareness (1-day)","hostAgency":"Lakeside Regional Academy","startDate":"2027-01-14","endDate":"2027-01-14","cost":2400,"programStatus":"Contacted Trainer","classId":"DEMO-1005","inMainMatrix":"YES","budgetAmount":2400},
+  {"courseName":"Train-the-Trainer Workshop (3-days)","hostAgency":"Summit Workforce Center","startDate":"2027-02-23","endDate":"2027-02-25","cost":7200,"programStatus":"IN SYSTEM -Not Approved","classId":"DEMO-1006","inMainMatrix":"YES","budgetAmount":7200}
+]

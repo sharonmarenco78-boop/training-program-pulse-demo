@@ -1,0 +1,17 @@
+{
+  "name": "Training Program Pulse",
+  "short_name": "Program Pulse",
+  "description": "Portfolio Demonstration training operations, attendance, funds, and class tracking.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f7f6",
+  "theme_color": "#12323b",
+  "icons": [
+    {
+      "src": "/portfolio-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

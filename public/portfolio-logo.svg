@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Training Program Pulse</title>
+  <rect width="128" height="128" rx="28" fill="#12323b"/>
+  <path d="M28 83V45h12v38H28Zm20 0V57h12v26H48Zm20 0V35h12v48H68Zm20 0V50h12v33H88Z" fill="#f3c85b"/>
+  <path d="M22 92h84" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+</svg>
