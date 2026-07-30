@@ -319,6 +319,9 @@ export default function Dashboard() {
   const [tableDensity, setTableDensity] = useState<"comfortable" | "compact">("comfortable");
   const [sortField, setSortField] = useState<"class" | "date">("date");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+  const [monthlyMetric, setMonthlyMetric] = useState<"programs" | "attendees">("programs");
+  const [mixDimension, setMixDimension] = useState<"delivery" | "programStatus" | "trainingStatus" | "fiscalYear" | "trainer">("delivery");
+  const [includePlanning, setIncludePlanning] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
@@ -566,10 +569,40 @@ export default function Dashboard() {
     return [...map.values()].sort((a, b) => a.sort.localeCompare(b.sort));
   }, [filtered]);
 
-  const statusMix = useMemo(() => ["completed", "scheduled", "planning", "cancelled"].map((name) => ({
+  const deliveryStatusMix = useMemo(() => ["completed", "scheduled", "planning", "cancelled"].map((name) => ({
     name: name[0].toUpperCase() + name.slice(1),
     value: filtered.filter((p) => classStatus(p.status) === name).length,
   })).filter((item) => item.value), [filtered]);
+
+  const statusMix = useMemo(() => {
+    if (mixDimension === "delivery") {
+      return deliveryStatusMix.filter((item) => includePlanning || item.name !== "Planning");
+    }
+    const values = new Map<string, number>();
+    filtered.forEach((program) => {
+      const name = mixDimension === "programStatus"
+        ? (program.programStatus || "Not set")
+        : mixDimension === "trainingStatus"
+          ? (program.status || "Not set")
+          : mixDimension === "fiscalYear"
+            ? (program.fiscalYear || "No fiscal year")
+            : (program.trainer || "To be assigned");
+      values.set(name, (values.get(name) || 0) + 1);
+    });
+    return [...values.entries()]
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
+  }, [deliveryStatusMix, filtered, includePlanning, mixDimension]);
+
+  const mixTitle = {
+    delivery: "Current delivery status",
+    programStatus: "Program status",
+    trainingStatus: "Training workflow status",
+    fiscalYear: "Classes by fiscal year",
+    trainer: "Classes by trainer",
+  }[mixDimension];
+
+  const mixTotal = statusMix.reduce((sum, item) => sum + item.value, 0);
 
   const handleFile = async (file?: File) => {
     if (!file) return;
@@ -1131,24 +1164,45 @@ export default function Dashboard() {
 
           <section className="charts" id="attendance">
             <article className="panel wide">
-              <div className="panel-head"><div><p className="eyebrow">ATTENDANCE TREND</p><h3>Participation by training month</h3></div><span>{monthly.reduce((s, m) => s + m.attendees, 0)} attendees</span></div>
+              <div className="panel-head chart-panel-head">
+                <div><p className="eyebrow">MONTHLY SCHEDULE</p><h3>{monthlyMetric === "programs" ? "Classes scheduled per month" : "Participation by training month"}</h3></div>
+                <div className="chart-controls">
+                  <label><span>View</span><select value={monthlyMetric} onChange={(event) => setMonthlyMetric(event.target.value as "programs" | "attendees")}><option value="programs">Scheduled classes</option><option value="attendees">Attendees</option></select><ChevronDown /></label>
+                  <strong>{monthly.reduce((sum, month) => sum + month[monthlyMetric], 0).toLocaleString()} {monthlyMetric === "programs" ? "classes" : "attendees"}</strong>
+                </div>
+              </div>
               <div className="chart-body">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={monthly} margin={{ left: -18, right: 10, top: 12, bottom: 0 }}>
-                    <defs><linearGradient id="attendees" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#00758f" stopOpacity=".3" /><stop offset="100%" stopColor="#00758f" stopOpacity=".02" /></linearGradient></defs>
-                    <CartesianGrid stroke="#e4ebe8" vertical={false} /><XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={11} /><YAxis tickLine={false} axisLine={false} fontSize={11} />
-                    <Tooltip formatter={(value) => [`${value}`, "Attendees"]} /><Area type="monotone" dataKey="attendees" stroke="#00758f" strokeWidth={3} fill="url(#attendees)" />
-                  </AreaChart>
-                </ResponsiveContainer>
+                {monthlyMetric === "programs" ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={monthly} margin={{ left: -18, right: 10, top: 12, bottom: 0 }}>
+                      <CartesianGrid stroke="#e4ebe8" vertical={false} /><XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={11} /><YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={11} />
+                      <Tooltip formatter={(value) => [`${value}`, "Scheduled classes"]} /><Bar dataKey="programs" fill="#00758f" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={monthly} margin={{ left: -18, right: 10, top: 12, bottom: 0 }}>
+                      <defs><linearGradient id="attendees" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#00758f" stopOpacity=".3" /><stop offset="100%" stopColor="#00758f" stopOpacity=".02" /></linearGradient></defs>
+                      <CartesianGrid stroke="#e4ebe8" vertical={false} /><XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={11} /><YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={11} />
+                      <Tooltip formatter={(value) => [`${value}`, "Attendees"]} /><Area type="monotone" dataKey="attendees" stroke="#00758f" strokeWidth={3} fill="url(#attendees)" />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                )}
               </div>
             </article>
             <article className="panel compact">
-              <div className="panel-head"><div><p className="eyebrow">PROGRAM MIX</p><h3>Current delivery status</h3></div></div>
-              <div className="donut-wrap">
-                <ResponsiveContainer width="100%" height={190}><PieChart><Pie data={statusMix} dataKey="value" nameKey="name" innerRadius={54} outerRadius={78} paddingAngle={3}>{statusMix.map((_, i) => <Cell key={i} fill={colors[i]} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer>
-                <div className="donut-total"><strong>{filtered.length}</strong><span>programs</span></div>
+              <div className="panel-head chart-panel-head">
+                <div><p className="eyebrow">PROGRAM MIX</p><h3>{mixTitle}</h3></div>
+                <div className="chart-controls mix-controls">
+                  <label><span>Statistic</span><select value={mixDimension} onChange={(event) => setMixDimension(event.target.value as typeof mixDimension)}><option value="delivery">Delivery status</option><option value="programStatus">Program status</option><option value="trainingStatus">Training workflow</option><option value="fiscalYear">Fiscal year</option><option value="trainer">Trainer</option></select><ChevronDown /></label>
+                  {mixDimension === "delivery" && <label className="planning-toggle"><input type="checkbox" checked={includePlanning} onChange={(event) => setIncludePlanning(event.target.checked)} /> Include planning</label>}
+                </div>
               </div>
-              <div className="legend">{statusMix.map((item, i) => <span key={item.name}><i style={{ background: colors[i] }} />{item.name}<b>{item.value}</b></span>)}</div>
+              <div className="donut-wrap">
+                <ResponsiveContainer width="100%" height={190}><PieChart><Pie data={statusMix} dataKey="value" nameKey="name" innerRadius={54} outerRadius={78} paddingAngle={3}>{statusMix.map((_, i) => <Cell key={i} fill={colors[i % colors.length]} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer>
+                <div className="donut-total"><strong>{mixTotal}</strong><span>classes shown</span></div>
+              </div>
+              <div className="legend mix-legend">{statusMix.map((item, i) => <span key={item.name} title={item.name}><i style={{ background: colors[i % colors.length] }} />{item.name}<b>{item.value}</b></span>)}</div>
             </article>
           </section>
 
@@ -1186,7 +1240,7 @@ export default function Dashboard() {
             </article>
             <article className="panel" id="finance">
               <div className="panel-head"><div><p className="eyebrow">COST BY STATUS</p><h3>Committed funds</h3></div></div>
-              <div className="mini-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={statusMix.map((s) => ({ ...s, cost: filtered.filter((p) => classStatus(p.status) === s.name.toLowerCase()).reduce((sum, p) => sum + p.cost, 0) }))}><CartesianGrid stroke="#e4ebe8" vertical={false} /><XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={10} /><YAxis tickLine={false} axisLine={false} fontSize={10} tickFormatter={(v) => `$${v / 1000}k`} /><Tooltip formatter={(v) => currency(Number(v))} /><Bar dataKey="cost" fill="#ed7c4a" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div>
+              <div className="mini-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={deliveryStatusMix.map((s) => ({ ...s, cost: filtered.filter((p) => classStatus(p.status) === s.name.toLowerCase()).reduce((sum, p) => sum + p.cost, 0) }))}><CartesianGrid stroke="#e4ebe8" vertical={false} /><XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={10} /><YAxis tickLine={false} axisLine={false} fontSize={10} tickFormatter={(v) => `$${v / 1000}k`} /><Tooltip formatter={(v) => currency(Number(v))} /><Bar dataKey="cost" fill="#ed7c4a" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div>
             </article>
           </section>
         </div>
